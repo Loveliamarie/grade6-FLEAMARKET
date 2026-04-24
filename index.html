@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Green Flea Market Lesson</title>
+    <style>
+        /* Global & Layout Constraints */
+        * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif; }
+        body { 
+            width: 100vw; 
+            height: 100vh; 
+            overflow: hidden; 
+            background: url('market.png') center/cover fixed, #e6f7ff; 
+        }
+
+        /* Maximized Space Constraints */
+        #app-container {
+            position: absolute;
+            top: 0.5cm; 
+            left: 1cm; 
+            right: 1cm; 
+            bottom: calc(0.5cm + 75px); 
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 2vw;
+            border: 0.6vw solid #4CAF50;
+            display: flex; 
+            flex-direction: column;
+            box-shadow: 0 1vw 2vw rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        /* Dynamic Header */
+        #header { 
+            font-size: 4vh; 
+            text-align: center; 
+            padding: 1vh; 
+            background: #c8e6c9; 
+            color: #2e7d32; 
+            font-weight: bold; 
+            border-bottom: 0.5vw solid #4CAF50; 
+            height: 8vh; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            position: relative;
+        }
+        #points-display {
+            position: absolute;
+            right: 2vw;
+            font-size: 3vh;
+            color: #d84315;
+            background: #ffe0b2;
+            padding: 0.5vh 1.5vw;
+            border-radius: 2vh;
+            border: 0.3vw solid #ffb300;
+        }
+
+        /* Content Area */
+        #content { flex: 1; position: relative; overflow: hidden; }
+        .page { 
+            width: 100%; height: 100%; display: none; 
+            flex-direction: column; justify-content: center; align-items: center; 
+            padding: 2vh 2vw; position: absolute; top: 0; left: 0;
+        }
+        .page.active { display: flex; }
+
+        /* UI Elements */
+        button {
+            padding: 1.5vh 3vw; font-size: 3.5vh; border-radius: 2vh; 
+            border: 0.4vw solid #388E3C; background: #81C784; color: black;
+            cursor: pointer; font-weight: bold; transition: transform 0.1s, background 0.2s;
+            box-shadow: 0 0.5vh 0 #2E7D32;
+        }
+        button:active { transform: translateY(0.5vh); box-shadow: 0 0 0 #2E7D32; }
+        button:disabled { background: #ccc; border-color: #999; box-shadow: 0 0.5vh 0 #888; color: #666; pointer-events: none; }
+        
+        img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+        /* Bottom Nav - Maximized constraints */
+        #bottom-nav {
+            position: fixed; bottom: 0.5cm; left: 1cm; right: 1cm; height: 60px;
+            background: #4CAF50; border-radius: 30px; display: flex; 
+            justify-content: space-around; align-items: center;
+            box-shadow: 0 0.5vw 1vw rgba(0,0,0,0.3); border: 0.3vw solid #2E7D32; z-index: 1000;
+        }
+        .nav-btn { 
+            background: transparent; border: none; box-shadow: none; font-size: 3.5vh;
+            padding: 0 2vw; color: white; text-shadow: 0 0.2vh 0.2vh rgba(0,0,0,0.5); margin: 0;
+        }
+        .nav-btn:active { transform: scale(0.9); box-shadow: none; }
+
+        /* Vocab Grid */
+        .vocab-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; width: 90%; max-height: 80vh; }
+        .vocab-card { 
+            background: white; border: 0.4vw solid #81C784; border-radius: 2vh; 
+            display: flex; flex-direction: column; align-items: center; padding: 1.5vh;
+        }
+        .vocab-card img { height: 16vh; margin-bottom: 1vh; }
+        .vocab-card span { font-size: 3.5vh; font-weight: bold; color: #2e7d32; text-align: center; }
+
+        /* Action Review */
+        .action-sentence-box { background: white; padding: 1.5vh 2vw; border-radius: 2vh; border: 0.4vw dashed #2196F3; text-align: center; font-size: 6vh; font-weight: bold; color: #0D47A1; margin-bottom: 0; width: 100%; transition: 0.3s; line-height: 1.3;}
+        .action-sentence-box.error { background: #FFCDD2; border-color: #F44336; animation: shake 0.3s; }
+        .action-slot { display: inline-block; min-width: 20vw; border-bottom: 0.6vw solid #2196F3; text-align: center; color: #d84315; padding: 0 1vw; cursor: pointer; }
+        
+        .action-grid { display: flex; justify-content: center; flex-wrap: wrap; gap: 1vh 2vw; width: 100%; margin: auto; padding: 0.5vh;}
+        .action-btn { background: white; border: 0.4vw solid #4CAF50; border-radius: 1.5vh; padding: 1.5vh 1vw; font-size: 5vh; font-weight: bold; color: #333; cursor: pointer; transition: 0.2s; box-shadow: none; }
+        .action-btn:hover { transform: scale(1.05); }
+        .action-btn:active { transform: scale(0.95); box-shadow: none; }
+        .action-btn.correct { background: #C8E6C9; border-color: #2E7D32; color: #1B5E20; pointer-events: none; }
+
+        /* Matching */
+        .match-item {
+            width: 100%; height: 18vh; background: white; border: 0.4vw solid #4CAF50;
+            border-radius: 2vh; display: flex; justify-content: center; align-items: center;
+            cursor: pointer; font-size: 3.5vh; font-weight: bold; color: #333; transition: 0.2s;
+            text-align: center; padding: 0.5vh; box-shadow: 0 0.5vh 1vh rgba(0,0,0,0.1);
+        }
+        .match-item.selected { background: #FFF59D; border-color: #FBC02D; transform: scale(1.05); box-shadow: 0 1vh 2vh rgba(251,192,45,0.4); }
+        .match-item.matched { background: #A5D6A7; border-color: #2E7D32; opacity: 0.5; pointer-events: none; }
+        .match-item.error { background: #ef9a9a; border-color: #c62828; animation: shake 0.3s; }
+        @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-1vw);} 75%{transform:translateX(1vw);} }
+
+        /* Scanner */
+        .scanner-container { display: flex; width: 95%; height: 75vh; align-items: center; justify-content: space-around; }
+        .scanner-left { display: flex; flex-direction: column; align-items: center; gap: 3vh; }
+        .scanner-box { 
+            width: 45vw; height: 60vh; background: #111; border: 0.6vw solid #333; border-radius: 2vh;
+            position: relative; overflow: hidden; display: flex; justify-content: center; align-items: center;
+            box-shadow: inset 0 0 5vh rgba(0,0,0,0.8);
+        }
+        .scanner-image { opacity: 0; transition: opacity 1.5s ease-in, filter 0.5s; height: 50vh; }
+        .scanner-image.xray { filter: invert(0.8) sepia(1) saturate(5) hue-rotate(175deg) brightness(1.5) contrast(1.2); }
+        .scanner-line { 
+            position: absolute; left: 0; width: 100%; height: 2vh; background: #0f0; 
+            box-shadow: 0 0 3vh 1vh #0f0; display: none; z-index: 10; 
+        }
+        .scanner-choices { display: flex; flex-direction: column; gap: 3vh; align-items: center; width: 35vw; }
+        .scanner-btn { 
+            font-size: 4vh; width: 100%; padding: 2vh 1vw; 
+            color: black !important; background: white; border: 0.5vw solid #4CAF50;
+            box-shadow: 0 1vh 2vh rgba(0,0,0,0.1);
+        }
+        @keyframes scanSweepEffect { 
+            0% { top: -5%; } 
+            50% { top: 95%; } 
+            100% { top: -5%; } 
+        }
+
+        /* Find Abu Game */
+        .doors-container { position: relative; width: 75vw; height: 45vh; margin-bottom: 2vh; background: rgba(0,0,0,0.05); border-radius: 2vh; overflow: hidden; }
+        .door-wrapper { position: absolute; width: 22vw; height: 40vh; top: 2vh; display: flex; justify-content: center; align-items: flex-end; cursor: pointer; }
+        .door-frame { width: 20vw; height: 38vh; position: absolute; z-index: 2; display: flex; overflow: hidden; border-radius: 2vh 2vh 0 0; box-shadow: 0 1vh 2vh rgba(0,0,0,0.3); }
+        .door-left, .door-right { width: 50%; height: 100%; background: #795548; transition: transform 0.4s ease-in-out; position: relative; border: 0.4vw solid #4E342E; }
+        .door-left { border-right: 0.2vw solid #333; }
+        .door-right { border-left: 0.2vw solid #333; }
+        .door-knob { width: 1.5vw; height: 1.5vw; background: #FFC107; border-radius: 50%; position: absolute; top: 50%; border: 0.2vw solid #FFA000; }
+        .left-knob { right: 0.5vw; }
+        .right-knob { left: 0.5vw; }
+        .character-behind { height: 32vh; position: absolute; z-index: 1; bottom: 0; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+        
+        /* Shopping Area */
+        .shop-sentence-box { background: transparent; padding: 1vh; text-align: center; font-size: 5.5vh; font-weight: bold; color: #33691E; display:flex; align-items:center; justify-content:center; gap:2vw; transition: 0.3s;}
+        .shop-sentence-box.error { animation: shake 0.3s; color: #F44336; }
+        
+        .shop-verb-btn { font-size: 5.5vh; padding: 0.5vh 2.5vw; background: #EBF5FF; border: 0.4vw solid #1976D2; cursor: pointer; border-radius: 1.5vh; color: #1565C0; font-weight: bold; transition: 0.2s; margin: 0; box-shadow: none; display: inline-block; vertical-align: middle;}
+        .shop-verb-btn:hover { transform: scale(1.05); }
+        .shop-verb-btn:active { transform: scale(0.95); box-shadow: none;}
+        
+        .shop-slot { display: inline-block; min-width: 20vw; border-bottom: 0.6vw solid #4CAF50; text-align: center; color: #d84315; padding: 0 1vw; cursor: pointer; }
+        
+        /* Compact Shop Grid to fit items without scrolling */
+        .shop-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.5vw; width: 95%; overflow: visible; padding: 1vh; margin: auto; }
+        
+        .shop-item-card { background: white; border: 0.4vw solid #4CAF50; border-radius: 2vh; padding: 1vh; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 2.8vh; font-weight: bold; color: #333; box-shadow: 0 0.5vh 1vh rgba(0,0,0,0.1); }
+        .shop-item-card img { height: 10vh; margin-bottom: 0.5vh; }
+        .shop-item-card:hover { transform: scale(1.05); }
+        .shop-item-card.selected { border-color: #FF9800; background: #FFF3E0; transform: scale(1.1); box-shadow: 0 0 2vh rgba(255,152,0,0.5); z-index: 5; position: relative;}
+        .shop-item-card.bought { opacity: 0.4; pointer-events: none; filter: grayscale(80%); }
+        
+        /* Budget Boxes */
+        .budget-box { width: 18vw; height: 22vh; background: white; border: 0.4vw dashed #4CAF50; border-radius: 2vh; display: flex; flex-direction: column; justify-content: center; align-items: center; cursor: pointer; transition: 0.3s; font-size: 5vh; font-weight: bold; color: #1565C0; }
+        .budget-box:hover { transform: scale(1.05); background: #E8F5E9; }
+        .budget-box img { max-height: 12vh; margin-bottom: 1vh; }
+        .budget-box.revealed { background: #FFF59D; border: 0.4vw solid #FBC02D; transform: scale(1.1); pointer-events: none; color: #E65100; font-size: 6vh; }
+        .budget-box.other-revealed { background: #eeeeee; border-style: solid; border-color: #999; color: #777; pointer-events: none; opacity: 0.7; }
+        
+        /* 3Rs & Grammar Games */
+        .rrr-intro { width: 95%; height: 75vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; margin: auto; }
+        .rrr-intro div { background: white; border: 0.5vw solid black; color: black; font-size: 4.5vh; text-align: left; padding: 5vh; border-radius: 2vh; line-height: 2; width: 100%; box-shadow: 0 1vh 2vh rgba(0,0,0,0.1); }
+        .rrr-mc { display: flex; gap: 4vw; justify-content: center; margin-top: 2vh; width: 100%; }
+        .rrr-mc-choice { width: 35vw; height: 40vh; border: 0.4vw solid #4CAF50; border-radius: 2vh; cursor: pointer; transition: 0.2s; background: white; padding: 2vh; display: flex; align-items: center; justify-content: center; font-size: 8vh; font-weight: bold; box-shadow: 0 1vh 2vh rgba(0,0,0,0.1); }
+        .rrr-mc-choice img { max-width: 100%; max-height: 100%; border-radius: 1.5vh; }
+        .rrr-mc-choice:hover { transform: scale(1.05); box-shadow: 0 1.5vh 3vh rgba(0,0,0,0.2); }
+        .rrr-mc-choice.correct { border-color: #4CAF50; background: #C8E6C9; pointer-events: none; }
+        .rrr-mc-choice.wrong { border-color: #F44336; background: #FFCDD2; animation: shake 0.3s; }
+        .rrr-multi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3vw; margin-top: 2vh; width: 90%; }
+        .rrr-multi-choice { height: 22vh; border: 0.4vw solid black; border-radius: 2vh; cursor: pointer; background: white; padding: 1.5vh; display: flex; justify-content: center; align-items: center; transition: 0.2s; font-size: 5vh; font-weight: bold;}
+        .rrr-multi-choice img { max-height: 100%; max-width: 100%; }
+        .rrr-multi-choice:hover { transform: scale(1.05); }
+        .rrr-multi-choice.correct { border-color: #4CAF50; background: #C8E6C9; opacity: 0.7; pointer-events: none; transform: scale(0.95); }
+        .rrr-multi-choice.wrong { border-color: #F44336; background: #FFCDD2; animation: shake 0.3s; }
+        
+        /* Updated Grammar Items Grid (Pictures to Words) for Plural/Singular */
+        .grammar-multi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5vw; width: 95%; margin-top: 1vh; }
+        .grammar-multi-item { 
+            height: 22vh; border: 0.4vw solid black; border-radius: 2vh; cursor: pointer; 
+            background: white; display: flex; justify-content: center; align-items: center; 
+            transition: transform 0.6s ease-in-out, background-color 0.6s; font-size: 5vh; font-weight: bold; padding: 2vh; text-align: center;
+            perspective: 1000px;
+        }
+        .grammar-multi-item img { height: 60%; width: auto; object-fit: contain; }
+        .grammar-multi-item.revealed { background: #E8F5E9; border-color: #2E7D32; color: #2E7D32; transform: rotateY(180deg); }
+        .grammar-multi-item.revealed span { transform: rotateY(180deg); display: inline-block; }
+        .grammar-multi-item.error { background: #FFCDD2; border-color: #F44336; animation: shake 0.3s; }
+        
+        /* Realistic Book Page Turn Animation */
+        .page-left-img {
+            animation: dropLeftPage 0.8s cubic-bezier(0.15, 0.8, 0.2, 1) forwards;
+            transform-origin: right center;
+        }
+        .page-right-img {
+            animation: revealRightPage 0.8s ease-out forwards;
+        }
+        @keyframes dropLeftPage {
+            0% { transform: rotateY(100deg) scale(1.02); opacity: 0.5; box-shadow: 2vw 1vh 3vh rgba(0,0,0,0.4); filter: brightness(1.2); }
+            100% { transform: rotateY(0deg) scale(1); opacity: 1; box-shadow: 0 1vh 2vh rgba(0,0,0,0.2); filter: brightness(1); }
+        }
+        @keyframes revealRightPage {
+            0% { opacity: 0; filter: brightness(0.5); }
+            50% { opacity: 0.5; filter: brightness(0.8); }
+            100% { opacity: 1; filter: brightness(1); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="header">
+        <span id="header-title">🌸 Home 🌸</span>
+        <div id="points-display">⭐ Points: <span id="score">0</span></div>
+    </div>
+
+    <div id="content">
+        <!-- HOME -->
+        <div id="page-home" class="page active">
+            <h1 style="font-size: 8vh; color: #2E7D32; margin-bottom: 2vh; text-shadow: 0.3vh 0.3vh white; text-align: center;">👗 Green Flea Market ♻️</h1>
+            <h2 style="font-size: 4vh; color: #1565C0; margin-bottom: 5vh;">Earth Day Review & Clothes</h2>
+            <button onclick="startLesson()" style="font-size: 4.5vh; padding: 2vh 4vw;">Start Lesson</button>
+        </div>
+
+        <!-- ACTION REVIEW -->
+        <div id="page-action-review" class="page">
+            <div style="display: flex; width: 100%; height: 75vh; align-items: center; justify-content: space-between;">
+                <div style="width: 45%; height: 100%; display: flex; justify-content: center; align-items: center;">
+                    <div style="width: 100%; height: 90%; background: white; border-radius: 2vh; border: 0.5vw solid #2196F3; box-shadow: 0 1vh 2vh rgba(0,0,0,0.2); display: flex; justify-content: center; align-items: center; padding: 2vh;">
+                        <img id="action-img" src="" alt="Action" style="max-width: 100%; max-height: 100%; object-fit: contain; display: none;">
+                    </div>
+                </div>
+                
+                <div style="width: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5vh;">
+                    <h2 id="action-q" style="font-size: 6.5vh; color: #2E7D32; text-align: center; text-shadow: 0.2vh 0.2vh white;">What did you do yesterday?</h2>
+                    
+                    <div id="action-sentence" class="action-sentence-box">
+                        <span id="action-prefix">I </span>
+                        <span id="action-slot" class="action-slot" onclick="showActionChoices()">________</span>
+                        <span id="action-suffix"> yesterday.</span>
+                    </div>
+                    
+                    <div id="action-msg" style="height: 4vh; color: #d84315; font-size: 3vh; font-weight: bold; text-align: center;"></div>
+                    
+                    <div id="action-grid" class="action-grid" style="display: none;"></div>
+                    
+                    <button id="btn-action-next" style="display:none; font-size: 2.5vh; padding: 1vh 2vw;" onclick="nextActionReview()">Next Game 🧩</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MATCHING -->
+        <div id="page-matching" class="page">
+            <h2 style="font-size: 5vh; margin-bottom: 2vh; color: #2E7D32; text-shadow: 0.2vh 0.2vh white;">Match the picture to the word!</h2>
+            <div style="display: flex; width: 95%; height: 60vh; justify-content: space-between;">
+                <div id="match-left" style="width: 45%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2vh; align-content: center;"></div>
+                <div id="match-right" style="width: 45%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 2vh; align-content: center;"></div>
+            </div>
+            <button id="btn-match-next" style="display:none; margin-top: 2vh; font-size: 2.5vh; padding: 1vh 2vw;" onclick="navigate('scanner')">Next Game 🔍</button>
+        </div>
+
+        <!-- SCANNER -->
+        <div id="page-scanner" class="page">
+            <div class="scanner-container">
+                <div class="scanner-left">
+                    <div class="scanner-box" id="scanner-box">
+                        <img id="scanner-img" class="scanner-image xray" src="" alt="hidden">
+                        <div id="scanner-line" class="scanner-line"></div>
+                    </div>
+                    <button id="btn-scan" onclick="playScanner()" style="font-size: 4.5vh; padding: 2vh 5vw;">Scan Now!</button>
+                </div>
+                <div class="scanner-choices" id="scanner-choices">
+                    <div id="scanner-choices-list" style="display: flex; flex-direction: column; gap: 3vh; width: 100%;"></div>
+                    <button id="btn-scan-next" style="display:none; margin-top: 2vh; font-size: 2.5vh; padding: 1vh 2vw;" onclick="navigate('find-abu')">Find Abu! 🎁</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FIND ABU -->
+        <div id="page-find-abu" class="page">
+            <h2 id="abu-msg" style="font-size: 5vh; margin-bottom: 2vh; color: #E65100; text-align: center; text-shadow: 0.2vh 0.2vh white;">Wait for Abu...</h2>
+            <div class="doors-container" id="doors-container">
+                <div class="door-wrapper" id="wrap-0" style="left: 4vw;" onclick="guessDoor(0, this)">
+                    <div class="door-frame">
+                        <div class="door-left"><div class="door-knob left-knob"></div></div>
+                        <div class="door-right"><div class="door-knob right-knob"></div></div>
+                    </div>
+                    <img class="character-behind" id="char-0" style="display:none;" alt="Abu">
+                </div>
+                <div class="door-wrapper" id="wrap-1" style="left: 25vw;" onclick="guessDoor(1, this)">
+                    <div class="door-frame">
+                        <div class="door-left"><div class="door-knob left-knob"></div></div>
+                        <div class="door-right"><div class="door-knob right-knob"></div></div>
+                    </div>
+                    <img class="character-behind" id="char-1" style="display:none;" alt="Abu">
+                </div>
+                <div class="door-wrapper" id="wrap-2" style="left: 46vw;" onclick="guessDoor(2, this)">
+                    <div class="door-frame">
+                        <div class="door-left"><div class="door-knob left-knob"></div></div>
+                        <div class="door-right"><div class="door-knob right-knob"></div></div>
+                    </div>
+                    <img class="character-behind" id="char-2" style="display:none;" alt="Abu">
+                </div>
+            </div>
+            <button id="btn-abu-next" style="display:none; margin-top: 2vh; font-size: 2.5vh; padding: 1vh 2vw;" onclick="nextAfterAbu()">Next Game 🛒</button>
+        </div>
+
+        <!-- SHOPPING -->
+        <div id="page-shop" class="page">
+            <!-- SETUP -->
+            <div id="shop-setup" style="display:flex; flex-direction:column; align-items:center; gap:4vh; width: 100%;">
+                <h2 id="shop-setup-title" style="font-size:6vh; color:#2E7D32; text-align: center; text-shadow: 0.2vh 0.2vh white;">Pick an item to reveal your budget!</h2>
+                <div id="budget-boxes" style="display:flex; gap:3vw; flex-wrap: wrap; justify-content: center;">
+                </div>
+            </div>
+            
+            <!-- MAIN -->
+            <div id="shop-main" style="display:none; width:100%; height:100%; flex-direction:column; align-items:center; justify-content: center;">
+                <div style="display:flex; justify-content:space-between; width:95%; font-size:4vh; font-weight:bold; color:#1565C0; margin-bottom:1vh; background: rgba(255,255,255,0.8); padding: 1vh 2vw; border-radius: 2vh;">
+                    <div>🛒 Cart: <span id="shop-cart-count">0</span> items</div>
+                    <div>💰 Budget: <span id="shop-budget-display">0</span> NTD</div>
+                </div>
+                
+                <div style="display: flex; align-items: center; justify-content: center; gap: 2vw; width: 100%; margin-bottom: 1vh; flex-wrap: wrap;">
+                    <div id="shop-sentence" class="shop-sentence-box" style="width: auto;">
+                        How much <button id="shop-verb-btn" class="shop-verb-btn" onclick="toggleShopVerb()">is the</button> 
+                        <span id="shop-item-slot" class="shop-slot">________</span> ?
+                    </div>
+                    <button id="btn-shop-buy" onclick="buyShopItem()" style="display:none; margin: 0; font-size: 3vh; padding: 1vh 2vw; background:#FF9800; border-color:#E65100; color: white;">Buy</button>
+                </div>
+                
+                <div id="shop-msg" style="height: 4vh; color: #d84315; font-size: 3.5vh; font-weight: bold; margin-bottom: 1vh; text-align: center;"></div>
+                
+                <div id="shop-grid" class="shop-grid"></div>
+                
+                <button onclick="checkoutShop()" style="margin-top: 1vh; font-size:3vh; padding: 1vh 2vw; background: #2196F3; border-color: #0D47A1; color: white;">Go to Checkout 💳</button>
+            </div>
+            
+            <!-- CHECKOUT -->
+            <div id="shop-checkout-screen" style="display:none; flex-direction:column; align-items:center; gap:3vh; text-align: center;">
+                <h2 style="font-size:7vh; color:#2E7D32; text-shadow: 0.2vh 0.2vh white;">Checkout Complete!</h2>
+                <div id="shop-checkout-summary" style="font-size:5vh; text-align:center; line-height:1.6; background: #E8F5E9; padding: 4vh; border-radius: 2vh; border: 0.4vw solid #4CAF50; box-shadow: 0 1vh 2vh rgba(0,0,0,0.2);"></div>
+                <button onclick="navigate('grammar')" style="margin-top: 2vh; font-size: 4vh;">Next Game 🔢</button>
+                <button onclick="initShop()" style="margin-top: 1vh; background: #FF9800; border-color: #E65100;">Shop Again</button>
+            </div>
+        </div>
+
+        <!-- GRAMMAR & RULES -->
+        <div id="page-grammar" class="page">
+            <div id="grammar-menu" style="display:flex; flex-direction:column; align-items:center; gap:5vh;">
+                <h2 style="font-size:8vh; color:#2E7D32; text-shadow: 0.2vh 0.2vh white;">Choose Review</h2>
+                <div style="display:flex; gap:5vw;">
+                    <button onclick="startGrammar('numbers')" style="font-size:6vh; padding:5vh 8vw;">Numbers 🔢</button>
+                    <button onclick="startGrammar('rules')" style="font-size:6vh; padding:5vh 8vw;">Rules 📖</button>
+                </div>
+            </div>
+            <div id="grammar-game" style="display:none; width:100%; height:100%; flex-direction:column; align-items:center;">
+                <div id="grammar-content" style="width: 100%; display: flex; flex-direction: column; align-items: center; flex:1; justify-content: center;"></div>
+                <button id="btn-grammar-next" style="display:none; margin-top: 2vh; font-size: 2.5vh; padding: 1vh 2vw;" onclick="nextGrammar()">Next</button>
+            </div>
+        </div>
+
+        <!-- 3Rs -->
+        <div id="page-3rs" class="page">
+            <h2 id="rrr-label" style="font-size: 6vh; color: #2E7D32; margin-bottom: 2vh; text-align: center; text-shadow: 0.2vh 0.2vh white;">Reduce, Reuse, Recycle</h2>
+            <div id="rrr-content" style="width: 100%; display: flex; flex-direction: column; align-items: center;"></div>
+            <button id="btn-rrr-next" style="display:none; margin-top: 2vh; font-size: 2.5vh; padding: 1vh 2vw;" onclick="next3Rs()">Next</button>
+        </div>
+    </div>
+
+    <!-- NAV -->
+    <div id="bottom-nav">
+        <button class="nav-btn" onclick="navigate('home')">🏠</button>
+        <button class="nav-btn" onclick="navigate('action-review')" title="Story Review">📖</button>
+        <button class="nav-btn" onclick="navigate('3rs')">♻️</button>
+        <button class="nav-btn" onclick="navigate('matching')">🧩</button>
+        <button class="nav-btn" onclick="navigate('scanner')">🔍</button>
+        <button class="nav-btn" onclick="navigate('grammar')">🔢</button>
+        <button class="nav-btn" onclick="navigate('shop')">🛒</button>
+    </div>
+</div>
+
+<script>
+    const pageTitles = { 'home': 'Home', 'action-review': 'Story Review', 'matching': 'Matching Game', 'scanner': 'X-Ray Scanner', 'shop': "Shopping Area", 'grammar': 'Numbers & Rules', '3rs': 'Reduce, Reuse, Recycle', 'find-abu': 'Find Abu' };
+
+    const vocabData = [
+        { id: 'coat', word: 'coat', img: 'coat.png', alt: '🧥' },
+        { id: 'dress', word: 'dress', img: 'dress.png', alt: '👗' },
+        { id: 'hat', word: 'hat', img: 'hat.png', alt: '👒' },
+        { id: 'jacket', word: 'jacket', img: 'jacket.png', alt: '🧥' },
+        { id: 'skirt', word: 'skirt', img: 'skirt.png', alt: '👗' },
+        { id: 'tshirt', word: 'T-shirt', img: 'T-shirt.png', alt: '👕' },
+        { id: 'jeans', word: 'jeans', img: 'jeans.png', alt: '👖' },
+        { id: 'pants', word: 'pants', img: 'pants.png', alt: '👖' },
+        { id: 'shorts', word: 'shorts', img: 'shorts.png', alt: '🩳' }
+    ];
+
+    const grammarDataMap = {
+        numbers: [
+            { type: 'number-review', numbers: ['10.png', '20.png'] },
+            { type: 'number-review', numbers: ['30.png', '40.png'] },
+            { type: 'number-review', numbers: ['50.png', '60.png'] },
+            { type: 'number-review', numbers: ['70.png', '80.png'] },
+            { type: 'number-review', numbers: ['90.png', '100.png'] },
+            { type: 'number-review', numbers: ['500.png', '1000.png'] }
+        ],
+        rules: [
+            { type: 'choice', itemImg: 'shorts.png', q: '______ the shorts?', choices: [{text: 'How much IS', correct: false}, {text: 'How much ARE', correct: true}] },
+            { type: 'choice', itemImg: 'skirt.png', q: '______ the skirt?', choices: [{text: 'How much IS', correct: true}, {text: 'How much ARE', correct: false}] },
+            { type: 'multi-flip', label: 'Plural Clothes', q: 'Click all the clothes that use "ARE" (plural)!', choices: [
+                {id: 'jeans', correct: true}, {id: 'shorts', correct: true}, {id: 'pants', correct: true},
+                {id: 'hat', correct: false}, {id: 'dress', correct: false}, {id: 'jacket', correct: false}
+            ], required: 3 },
+            { type: 'multi-flip', label: 'Singular Clothes', q: 'Click all the clothes that use "IS" (singular)!', choices: [
+                {id: 'hat', correct: true}, {id: 'dress', correct: true}, {id: 'coat', correct: true},
+                {id: 'jeans', correct: false}, {id: 'shorts', correct: false}, {id: 'pants', correct: false}
+            ], required: 3 }
+        ]
+    };
+
+    const actionReviewData = [
+        { img: "Q1.png", alt: "🏖️", q: "What did you do yesterday?", prefix: "I ", suffix: " yesterday.", correct: "cleaned up the beach", choices: ["clean up the beach", "cleaned up the beach"] },
+        { img: "Q2.png", alt: "🗑️", q: "What did you do yesterday?", prefix: "I ", suffix: " yesterday.", correct: "picked up the trash", choices: ["pick up the trash", "picked up the trash"] },
+        { img: "Q3.png", alt: "💡", q: "Ask a question!", prefix: "Did you ", suffix: " yesterday? \n\n Yes, I did.", correct: "turn off the lights", choices: ["turn off the lights", "turned off the lights"] },
+        { img: "Q4.png", alt: "🗑️", q: "Ask a question!", prefix: "Did you ", suffix: " yesterday? \n\n Yes, I did.", correct: "pick up the trash", choices: ["pick up the trash", "picked up the trash"] }
+    ];
+
+    const rrrData = [
+        { type: 'intro', text: "<strong>Reduce:</strong> Use less things to make less trash.<br><strong>Reuse:</strong> Use things again instead of throwing them away.<br><strong>Recycle:</strong> Turn old things into new things!" },
+        { type: 'mc', label: 'Reduce', q: 'Which one reduces pollution?', choices: [{img: 'car.gif', alt: '🚗', correct: false}, {img: 'bike.gif', alt: '🚲', correct: true}] },
+        { type: 'mc', label: 'Reduce', q: 'Which one saves electricity?', choices: [{img: 'lights_on.gif', alt: '💡 On', correct: false}, {img: 'lights_off.gif', alt: '💡 Off', correct: true}] },
+        { type: 'mc', label: 'Reuse', q: 'Which one is better to reuse?', choices: [{img: 'plastic_bottle.png', alt: '🗑️', correct: false}, {img: 'waterbottle.png', alt: '🚰', correct: true}] },
+        { type: 'mc', label: 'Reuse', q: 'What to do with old toys?', choices: [{img: 'throw_toys.gif', alt: '🗑️', correct: false}, {img: 'donate_toys.gif', alt: '🧸', correct: true}] },
+        { type: 'multi', label: 'Recycle', q: 'Click the things we can recycle!', choices: [
+            {img: 'newspaper.png', alt: '📰', correct: true},
+            {img: 'plastic_bottle.png', alt: '🍼', correct: true},
+            {img: 'waterbottle.png', alt: '🚰', correct: false},
+            {img: 'straw.png', alt: '🥤', correct: false},
+            {img: 'bike.gif', alt: '🚲', correct: false},
+            {img: 'bag.png', alt: '👜', correct: false}
+        ], required: 2 }
+    ];
+
+    let points = 0; let audioCtx = null; let mp3Audio = null; let mp3Timeout = null;
+    let scannerQueue = []; let currentScannerItem = null; let hasScanned = false;
+    let currentActionIdx = 0;
+    let rrrIndex = 0; let rrrFound = 0;
+    let grammarSequence = []; let grammarIndex = 0; let grammarFound = 0;
+    let shopBudget = 0; let shopCart = []; let shopPrices = {}; let shopSelected = null; let shopVerb = 'is the'; let isRevealingBudget = false;
+
+    let currentMatchingRound = 0;
+
+    function shuffle(array) {
+        let currentIndex = array.length, randomIndex;
+        while (currentIndex > 0) {
+            randomIndex = Math.floor(Math.random() * currentIndex);
+            currentIndex--;
+            [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+        }
+        return array;
+    }
+
+    function initAudioCtx() { if (!audioCtx) { const AudioContext = window.AudioContext || window.webkitAudioContext; audioCtx = new AudioContext(); } if (audioCtx.state === 'suspended') audioCtx.resume(); }
+
+    function playTone(freq, type, duration, vol=0.1) {
+        if (!audioCtx) return; const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime); gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + duration);
+    }
+
+    const Synths = {
+        click: () => { initAudioCtx(); playTone(600, 'sine', 0.1); },
+        correct: () => { initAudioCtx(); playTone(440, 'sine', 0.1); setTimeout(()=>playTone(554, 'sine', 0.1), 100); setTimeout(()=>playTone(659, 'sine', 0.2), 200); },
+        wrong: () => { initAudioCtx(); playTone(150, 'sawtooth', 0.3); },
+        win: () => { initAudioCtx(); let t = 0; [523, 659, 783, 1046].forEach(f => { setTimeout(() => playTone(f, 'sine', 0.15), t); t += 100; }); },
+        scanner: () => { 
+            initAudioCtx(); const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); 
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(200, audioCtx.currentTime); osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 1.5); osc.frequency.linearRampToValueAtTime(200, audioCtx.currentTime + 3); gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 3); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 3); 
+        }
+    };
+
+    function playMP3(src) { 
+        stopMP3(); 
+        mp3Audio = new Audio(src); 
+        mp3Audio.play().catch(e => console.warn("Audio blocked or not found:", src)); 
+    }
+    
+    function stopMP3() { 
+        if (mp3Audio) { 
+            mp3Audio.pause(); 
+            mp3Audio.currentTime = 0; 
+            mp3Audio = null; 
+        } 
+        if (mp3Timeout) { 
+            clearTimeout(mp3Timeout); 
+            mp3Timeout = null; 
+        } 
+    }
+    
+    function addPoints(pts) { points += pts; const el = document.getElementById('score'); if(el) el.innerText = points; }
+
+    let abuTimers = []; 
+    function stopAbuAnimations() {
+        abuTimers.forEach(t => clearTimeout(t)); abuTimers = [];
+        isShufflingDoors = false; 
+    }
+
+    function navigate(pageId) {
+        stopMP3();
+        Synths.click();
+        stopAbuAnimations(); 
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        const target = document.getElementById('page-' + pageId);
+        if (target) target.classList.add('active');
+        const header = document.getElementById('header-title');
+        if (header) header.innerText = `🌸 ${pageTitles[pageId] || 'Lesson'} 🌸`;
+        
+        if(pageId === 'action-review') initActionReview();
+        if(pageId === 'matching') initMatching();
+        if(pageId === 'scanner') initScanner();
+        if(pageId === 'grammar') initGrammarMenu();
+        if(pageId === '3rs') init3Rs();
+        if(pageId === 'find-abu') startAbuShuffle();
+        if(pageId === 'shop') initShop();
+    }
+
+    function startLesson() { stopMP3(); initAudioCtx(); navigate('action-review'); }
+
+    // --- STORY REVIEW ---
+    function initActionReview() {
+        currentActionIdx = 0;
+        renderActionReview();
+    }
+
+    function renderActionReview() {
+        if (currentActionIdx >= actionReviewData.length) { navigate('3rs'); return; }
+
+        const step = actionReviewData[currentActionIdx];
+        const img = document.getElementById('action-img');
+        if (img) { img.style.display = 'block'; img.src = step.img; img.alt = step.alt; }
+
+        const q = document.getElementById('action-q'); if(q) q.innerText = step.q;
+        const pre = document.getElementById('action-prefix'); if(pre) pre.innerText = step.prefix;
+        const slot = document.getElementById('action-slot'); if(slot) { slot.innerText = "________"; slot.style.color = "#d84315"; slot.style.pointerEvents = 'auto'; }
+        const suf = document.getElementById('action-suffix'); if(suf) suf.innerHTML = step.suffix.replace('\n\n', '<br><br><span style="color:#2E7D32;">') + (step.suffix.includes('\n\n') ? '</span>' : '');
+        const btnNext = document.getElementById('btn-action-next'); if(btnNext) btnNext.style.display = 'none';
+        const grid = document.getElementById('action-grid'); if(grid) grid.style.display = 'none';
+        const msg = document.getElementById('action-msg'); if(msg) msg.innerText = "Click the blank line to choose!";
+
+        const sentence = document.getElementById('action-sentence'); if(sentence) sentence.classList.remove('error');
+        applyImageFallbacks();
+    }
+
+    function showActionChoices() {
+        const btnNext = document.getElementById('btn-action-next');
+        if(btnNext && btnNext.style.display === 'block') return;
+        Synths.click();
+        const msg = document.getElementById('action-msg'); if(msg) msg.innerText = "Choose the right words!";
+        const grid = document.getElementById('action-grid');
+        if (!grid) return;
+        grid.style.display = 'flex';
+        grid.innerHTML = '';
+
+        const step = actionReviewData[currentActionIdx];
+        const shuffledOptions = shuffle([...step.choices]);
+
+        shuffledOptions.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'action-btn';
+            btn.id = `action-btn-${idx}`;
+            btn.innerText = opt;
+            btn.onclick = () => handleActionSelection(opt, btn, step);
+            grid.appendChild(btn);
+        });
+    }
+
+    function handleActionSelection(opt, btn, step) {
+        const btnNext = document.getElementById('btn-action-next');
+        if (btnNext && btnNext.style.display === 'block') return; 
+        
+        if (opt === step.correct) {
+            Synths.correct();
+            addPoints(2);
+            btn.classList.add('correct');
+            const slot = document.getElementById('action-slot'); if(slot) { slot.innerText = opt; slot.style.color = "#2E7D32"; slot.style.pointerEvents = 'none'; }
+            const msg = document.getElementById('action-msg'); if(msg) { msg.innerText = "Correct! Great grammar! ⭐"; msg.style.color = "#2E7D32"; }
+            
+            const grid = document.getElementById('action-grid');
+            if (grid) grid.style.display = 'none';
+            
+            if(btnNext) { btnNext.style.display = 'block'; btnNext.innerText = "Next Question"; }
+        } else {
+            Synths.wrong();
+            const sentence = document.getElementById('action-sentence'); 
+            if(sentence) {
+                sentence.classList.add('error');
+                setTimeout(() => sentence.classList.remove('error'), 300);
+            }
+            
+            const msg = document.getElementById('action-msg');
+            if(msg) {
+                if (step.prefix.includes("Did you") && (opt.includes("cleaned") || opt.includes("picked") || opt.includes("turned"))) {
+                    msg.innerText = "Oops! Use the base verb after 'Did you'!";
+                } else if (step.prefix.includes("I ") && (opt.includes("clean up") || opt.includes("pick up") || opt.includes("turn off"))) {
+                    msg.innerText = "Oops! Use the past tense (-ed) for yesterday!";
+                } else {
+                    msg.innerText = "Oops! Check the picture! Try again.";
+                }
+                msg.style.color = "#d84315";
+            }
+        }
+    }
+
+    function nextActionReview() {
+        stopMP3();
+        currentActionIdx++;
+        renderActionReview();
+    }
+
+    // --- MATCHING (2 Pages / Rounds) ---
+    function initMatching() {
+        currentMatchingRound = 0;
+        renderMatchingRound();
+    }
+
+    function renderMatchingRound() {
+        const leftCol = document.getElementById('match-left'); 
+        const rightCol = document.getElementById('match-right');
+        if (!leftCol || !rightCol) return;
+        leftCol.innerHTML = ''; rightCol.innerHTML = ''; 
+        
+        let startIdx = currentMatchingRound === 0 ? 0 : 5;
+        let endIdx = currentMatchingRound === 0 ? 5 : vocabData.length;
+        const items = vocabData.slice(startIdx, endIdx);
+        
+        let matchSelection = { img: null, word: null }; 
+        let matchPairsMatched = 0; 
+        
+        const btnNext = document.getElementById('btn-match-next');
+        if (btnNext) btnNext.style.display = 'none';
+        
+        let imgs = shuffle([...items]); 
+        let words = shuffle([...items]);
+        
+        imgs.forEach(v => { 
+            const el = document.createElement('div'); el.className = 'match-item img-item'; el.dataset.id = v.id; 
+            el.innerHTML = `<img src="${v.img}" alt="${v.alt}" style="max-height: 14vh;">`; 
+            el.onclick = () => handleMatchClick(el, 'img'); 
+            leftCol.appendChild(el); 
+        });
+        
+        words.forEach(v => { 
+            const el = document.createElement('div'); el.className = 'match-item'; el.dataset.id = v.id; 
+            el.innerText = v.word; 
+            el.onclick = () => handleMatchClick(el, 'word'); 
+            rightCol.appendChild(el); 
+        });
+        
+        applyImageFallbacks();
+
+        function handleMatchClick(el, type) {
+            if (el.classList.contains('matched')) return; Synths.click();
+            const parentId = type === 'img' ? 'match-left' : 'match-right';
+            document.querySelectorAll(`#${parentId} .match-item`).forEach(n => n.classList.remove('selected'));
+            el.classList.add('selected'); 
+            matchSelection[type] = { id: el.dataset.id, el }; 
+            if (matchSelection.img && matchSelection.word) checkMatch();
+        }
+
+        function checkMatch() {
+            const imgObj = matchSelection.img; const wordObj = matchSelection.word;
+            if (imgObj.id === wordObj.id) { 
+                Synths.correct(); 
+                imgObj.el.classList.remove('selected'); wordObj.el.classList.remove('selected'); 
+                imgObj.el.classList.add('matched'); wordObj.el.classList.add('matched'); 
+                matchPairsMatched++; 
+                if (matchPairsMatched >= items.length) { 
+                    if(btnNext) {
+                        if (currentMatchingRound === 0) {
+                            btnNext.innerText = "Next Round ➡️";
+                            btnNext.onclick = () => { currentMatchingRound++; renderMatchingRound(); };
+                        } else {
+                            btnNext.innerText = "Next Game 🔍";
+                            btnNext.onclick = () => navigate('scanner');
+                        }
+                        btnNext.style.display = 'block'; 
+                        Synths.win();
+                    }
+                } 
+            } else { 
+                Synths.wrong(); 
+                imgObj.el.classList.add('error'); wordObj.el.classList.add('error'); 
+                setTimeout(() => { imgObj.el.classList.remove('error', 'selected'); wordObj.el.classList.remove('error', 'selected'); }, 300); 
+            }
+            matchSelection = { img: null, word: null };
+        }
+    }
+
+    // --- SCANNER ---
+    let isScanning = false; 
+    function initScanner() {
+        if (scannerQueue.length === 0) scannerQueue = shuffle([...vocabData]); 
+        currentScannerItem = scannerQueue.pop(); hasScanned = false; isScanning = false;
+        
+        const btnScan = document.getElementById('btn-scan'); if(btnScan) btnScan.disabled = false; 
+        
+        const scannerImg = document.getElementById('scanner-img');
+        if(scannerImg) { scannerImg.style.opacity = '0'; scannerImg.src = currentScannerItem.img; scannerImg.alt = currentScannerItem.alt; scannerImg.classList.add('xray'); }
+        
+        const btnNext = document.getElementById('btn-scan-next'); if(btnNext) btnNext.style.display = 'none';
+        
+        const line = document.getElementById('scanner-line'); if(line) { line.style.display = 'none'; line.style.animation = 'none'; }
+        
+        const choicesDiv = document.getElementById('scanner-choices-list'); 
+        if(choicesDiv) {
+            choicesDiv.innerHTML = '';
+            let currentChoices = shuffle([currentScannerItem, ...shuffle(vocabData.filter(v => v.id !== currentScannerItem.id)).slice(0, 2)]);
+            currentChoices.forEach(c => { 
+                const btn = document.createElement('button'); btn.className = 'scanner-btn'; btn.innerText = c.word; 
+                btn.onclick = () => handleScannerGuess(c.id, btn); 
+                choicesDiv.appendChild(btn); 
+            });
+        }
+        applyImageFallbacks();
+    }
+
+    function playScanner() {
+        if(isScanning || hasScanned) return; 
+        isScanning = true; 
+        const btnScan = document.getElementById('btn-scan'); if(btnScan) btnScan.disabled = true;
+        Synths.scanner(); 
+        const line = document.getElementById('scanner-line'); const scannerImg = document.getElementById('scanner-img');
+        if(line) { line.style.display = 'block'; line.style.animation = 'scanSweepEffect 3s linear infinite'; }
+        setTimeout(() => { if(scannerImg) scannerImg.style.opacity = '1'; }, 500); 
+        setTimeout(() => { if(line) { line.style.display = 'none'; line.style.animation = 'none'; } hasScanned = true; isScanning = false; }, 3000);
+    }
+
+    function handleScannerGuess(id, btn) {
+        if (!hasScanned) return; 
+        if (id === currentScannerItem.id) { 
+            Synths.correct(); 
+            btn.style.background = '#2E7D32'; btn.style.color = 'white'; 
+            const scannerImg = document.getElementById('scanner-img'); if(scannerImg) scannerImg.classList.remove('xray'); 
+            const btnNext = document.getElementById('btn-scan-next'); if(btnNext) btnNext.style.display = 'block'; 
+            const choicesDiv = document.getElementById('scanner-choices-list');
+            if(choicesDiv) Array.from(choicesDiv.children).forEach(b => b.disabled = true); 
+        } else { 
+            Synths.wrong(); btn.disabled = true; btn.style.background = '#ef9a9a'; 
+        }
+    }
+
+    // --- FIND ABU ---
+    function startAbuShuffle() {
+        if (isShufflingDoors) return; 
+        stopMP3();
+        stopAbuAnimations(); 
+        isShufflingDoors = true;
+        const btnNext = document.getElementById('btn-abu-next'); if(btnNext) btnNext.style.display = 'none';
+        const msg = document.getElementById('abu-msg'); if(msg) msg.innerText = "Wait for Abu...";
+        
+        const wrappers = [document.getElementById('wrap-0'), document.getElementById('wrap-1'), document.getElementById('wrap-2')];
+        const initialPos = [4, 30, 56];
+
+        wrappers.forEach((w, idx) => {
+            if(!w) return;
+            w.style.transition = 'none'; 
+            w.style.left = initialPos[idx] + 'vw';
+            const char = w.querySelector('.character-behind');
+            if(char) { char.removeAttribute('src'); char.style.display = 'none'; char.style.opacity = '0'; }
+            const dL = w.querySelector('.door-left'); const dR = w.querySelector('.door-right');
+            if(dL) dL.style.transform = 'translateX(0)'; if(dR) dR.style.transform = 'translateX(0)';
+        });
+
+        setTimeout(() => wrappers.forEach(w => { if(w) w.style.transition = 'left 0.4s cubic-bezier(0.45, 0.05, 0.55, 0.95)'; }), 50);
+
+        const winIdx = Math.floor(Math.random() * 3);
+        abuWinnerId = `char-${winIdx}`;
+        const abuEl = document.getElementById(abuWinnerId);
+        if(abuEl) { abuEl.src = "abu.png"; abuEl.alt = "🐒"; abuEl.style.display = 'block'; }
+        
+        const winningDoor = wrappers[winIdx];
+        let dL, dR;
+        if(winningDoor) { dL = winningDoor.querySelector('.door-left'); dR = winningDoor.querySelector('.door-right'); }
+
+        abuTimers.push(setTimeout(() => { 
+            if(abuEl) abuEl.style.opacity = '1'; 
+            if(dL) dL.style.transform = 'translateX(-100%)'; 
+            if(dR) dR.style.transform = 'translateX(100%)'; 
+        }, 500));
+
+        abuTimers.push(setTimeout(() => {
+            if(dL) dL.style.transform = 'translateX(0)'; 
+            if(dR) dR.style.transform = 'translateX(0)'; 
+            
+            abuTimers.push(setTimeout(() => {
+                if(abuEl) abuEl.style.opacity = '0';
+                if(msg) msg.innerText = "MIXING THEM UP...";
+                Synths.click();
+
+                let steps = [800, 600, 400, 350, 400, 600, 800];
+                let stepIdx = 0;
+                let currentPos = [4, 30, 56];
+
+                function doShuffleStep() {
+                    if (stepIdx >= steps.length) {
+                        isShufflingDoors = false; 
+                        if(msg) msg.innerText = "WHERE IS ABU? GUESS!";
+                        wrappers.forEach(w => { if(w) w.style.transition = 'left 0.5s ease-in-out'; }); 
+                        return;
+                    }
+
+                    let currentSpeed = steps[stepIdx];
+                    let transitionSpeed = Math.max(0.2, (currentSpeed / 1000) - 0.1);
+                    wrappers.forEach(w => { if(w) w.style.transition = `left ${transitionSpeed}s cubic-bezier(0.4, 0, 0.2, 1)`; });
+
+                    currentPos = shuffle(currentPos);
+                    wrappers.forEach((w, idx) => { if(w) w.style.left = currentPos[idx] + 'vw'; });
+                    Synths.click();
+                    
+                    stepIdx++;
+                    abuTimers.push(setTimeout(doShuffleStep, currentSpeed));
+                }
+
+                doShuffleStep();
+                
+            }, 400));
+        }, 1500)); 
+        applyImageFallbacks();
+    }
+
+    function guessDoor(initialIdx, el) {
+        if(isShufflingDoors) return;
+        isShufflingDoors = true; 
+        stopMP3();
+
+        const hiddenChar = el.querySelector('.character-behind');
+        const isAbu = hiddenChar && hiddenChar.id === abuWinnerId;
+        const dL = el.querySelector('.door-left');
+        const dR = el.querySelector('.door-right');
+
+        if(dL) dL.style.transform = 'translateX(-100%)';
+        if(dR) dR.style.transform = 'translateX(100%)';
+        if (isAbu && hiddenChar) { hiddenChar.style.opacity = '1'; }
+
+        const msg = document.getElementById('abu-msg');
+        if (isAbu) {
+            addPoints(3); playMP3('yehey.mp3'); Synths.win();
+            if(msg) msg.innerText = "YEHEY! YOU FOUND HIM! +3";
+        } else {
+            addPoints(1); playMP3('ohno.mp3'); Synths.wrong();
+            if(msg) msg.innerText = "OH NO! HE WAS HIDDEN. +1";
+        }
+
+        setTimeout(() => {
+            [0, 1, 2].forEach(i => {
+                const char = document.getElementById(`char-${i}`);
+                if(!char) return;
+                const w = char.parentElement;
+                const dL2 = w.querySelector('.door-left');
+                const dR2 = w.querySelector('.door-right');
+                if (char.id === abuWinnerId) { 
+                    char.style.display = 'block';
+                    char.style.opacity = '1'; 
+                } else {
+                    char.style.display = 'none'; 
+                }
+                if(dL2) dL2.style.transform = 'translateX(-100%)';
+                if(dR2) dR2.style.transform = 'translateX(100%)';
+            });
+            const btnNext = document.getElementById('btn-abu-next'); if(btnNext) btnNext.style.display = 'block';
+        }, 1000);
+    }
+
+    function nextAfterAbu() { if (scannerQueue.length > 0) navigate('scanner'); else navigate('shop'); }
+
+    // --- SHOPPING AREA ---
+    function initShop() {
+        stopMP3();
+        isRevealingBudget = false; shopCart = [];
+        const setup = document.getElementById('shop-setup'); if(setup) setup.style.display = 'flex';
+        const main = document.getElementById('shop-main'); if(main) main.style.display = 'none';
+        const check = document.getElementById('shop-checkout-screen'); if(check) check.style.display = 'none';
+        const startBtn = document.getElementById('btn-start-shop'); if(startBtn) startBtn.style.display = 'none';
+        
+        shopBudget = 0;
+        shopSelected = null;
+        shopVerb = 'is the';
+        
+        const verbBtn = document.getElementById('shop-verb-btn'); if(verbBtn) verbBtn.innerText = shopVerb;
+        const slot = document.getElementById('shop-item-slot'); if(slot) slot.innerHTML = '________';
+        const buyBtn = document.getElementById('btn-shop-buy'); if(buyBtn) buyBtn.style.display = 'none';
+        const msg = document.getElementById('shop-msg'); if(msg) msg.innerText = '';
+
+        const boxContainer = document.getElementById('budget-boxes');
+        if(boxContainer) {
+            boxContainer.innerHTML = '';
+            const budgetsToHide = shuffle([50, 50, 100, 100]);
+            const coverItems = shuffle([...vocabData]).slice(0, 4);
+            
+            coverItems.forEach((item, idx) => {
+                const box = document.createElement('div');
+                box.className = 'budget-box';
+                box.id = `budget-box-${idx}`;
+                box.innerHTML = `<img src="${item.img}" alt="${item.alt}"><div style="font-size: 2.5vh; color: #555; margin-top:1vh;">Pick Me!</div>`;
+                box.onclick = () => revealBudget(idx, budgetsToHide, coverItems);
+                boxContainer.appendChild(box);
+            });
+        }
+        applyImageFallbacks();
+    }
+
+    function revealBudget(selectedIndex, budgets, coverItems) {
+        if (isRevealingBudget) return;
+        isRevealingBudget = true;
+        
+        const selectedBudget = budgets[selectedIndex];
+        shopBudget = selectedBudget;
+        
+        if (selectedBudget === 100) {
+            playMP3('yehey.mp3');
+        } else {
+            Synths.win();
+        }
+        
+        const title = document.getElementById('shop-setup-title'); if(title) title.innerText = "Your budget is " + selectedBudget + " NTD!";
+
+        const selectedBox = document.getElementById(`budget-box-${selectedIndex}`);
+        if(selectedBox) {
+            selectedBox.classList.add('revealed');
+            let ntdImgs = '';
+            if (selectedBudget === 50) ntdImgs = '<img src="ntd.png" style="height: 10vh;">';
+            if (selectedBudget === 100) ntdImgs = '<img src="ntd.png" style="height: 10vh; margin-right: 0.5vw;"><img src="ntd.png" style="height: 10vh;">';
+            selectedBox.innerHTML = `<div>${ntdImgs}</div>`;
+        }
+        
+        setTimeout(() => {
+            if (selectedBudget !== 100) Synths.click();
+            coverItems.forEach((_, idx) => {
+                if (idx !== selectedIndex) {
+                    const otherBox = document.getElementById(`budget-box-${idx}`);
+                    if(otherBox) {
+                        otherBox.classList.add('other-revealed');
+                        let otherNtdImgs = '';
+                        if (budgets[idx] === 50) otherNtdImgs = '<img src="ntd.png" style="height: 8vh;">';
+                        if (budgets[idx] === 100) otherNtdImgs = '<img src="ntd.png" style="height: 8vh; margin-right: 0.5vw;"><img src="ntd.png" style="height: 8vh;">';
+                        otherBox.innerHTML = `<div>${otherNtdImgs}</div>`;
+                    }
+                }
+            });
+            
+            setTimeout(() => {
+                Synths.click();
+                setBudget(selectedBudget);
+            }, 2500); 
+        }, 1200); 
+    }
+
+    function setBudget(amount) {
+        shopBudget = amount;
+        shopCart = [];
+        
+        vocabData.forEach(v => {
+            shopPrices[v.id] = Math.floor(Math.random() * 3 + 1) * 10; 
+        });
+        
+        const disp = document.getElementById('shop-budget-display'); if(disp) disp.innerText = shopBudget;
+        const count = document.getElementById('shop-cart-count'); if(count) count.innerText = "0";
+        const setup = document.getElementById('shop-setup'); if(setup) setup.style.display = 'none';
+        const main = document.getElementById('shop-main'); if(main) main.style.display = 'flex';
+        
+        renderShopGrid();
+    }
+
+    function renderShopGrid() {
+        const grid = document.getElementById('shop-grid');
+        if(!grid) return;
+        grid.innerHTML = '';
+        vocabData.forEach(v => {
+            const isBought = shopCart.includes(v.id);
+            const el = document.createElement('div');
+            el.className = `shop-item-card ${isBought ? 'bought' : ''}`;
+            el.innerHTML = `<img src="${v.img}" alt="${v.alt}"><div>${shopPrices[v.id]} NTD</div>`;
+            if (!isBought) {
+                el.onclick = () => selectShopItem(v, el);
+            }
+            grid.appendChild(el);
+        });
+        applyImageFallbacks();
+    }
+
+    function toggleShopVerb() {
+        Synths.click();
+        shopVerb = shopVerb === 'is the' ? 'are the' : 'is the';
+        const btn = document.getElementById('shop-verb-btn'); if(btn) btn.innerText = shopVerb;
+        const msg = document.getElementById('shop-msg'); if(msg) msg.innerText = ''; 
+    }
+
+    function selectShopItem(v, el) {
+        Synths.click();
+        document.querySelectorAll('.shop-item-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        shopSelected = v;
+        const slot = document.getElementById('shop-item-slot'); if(slot) slot.innerHTML = `<img src="${v.img}" style="height:4.5vh; vertical-align:middle; margin-right:0.5vw;" alt="${v.alt}"> ${v.word}`;
+        const buyBtn = document.getElementById('btn-shop-buy'); if(buyBtn) { buyBtn.style.display = 'block'; buyBtn.innerText = `Buy`; }
+        const msg = document.getElementById('shop-msg'); if(msg) msg.innerText = ''; 
+        applyImageFallbacks();
+    }
+
+    function buyShopItem() {
+        if (!shopSelected) return;
+        
+        const isPlural = ['jeans', 'pants', 'shorts'].includes(shopSelected.id);
+        const correctVerb = isPlural ? 'are the' : 'is the';
+        
+        if (shopVerb !== correctVerb) {
+            Synths.wrong();
+            const sentence = document.getElementById('shop-sentence');
+            if(sentence) {
+                sentence.classList.add('error');
+                setTimeout(() => sentence.classList.remove('error'), 300);
+            }
+            const msg = document.getElementById('shop-msg'); if(msg) msg.innerText = "Grammar check: is it 'is the' or 'are the'? 🤔";
+            return;
+        }
+        
+        const price = shopPrices[shopSelected.id];
+        if (shopBudget < price) {
+            Synths.wrong();
+            const msg = document.getElementById('shop-msg'); if(msg) msg.innerText = "Not enough money! 💸";
+            return;
+        }
+        
+        playMP3('cash.mp3');
+        shopBudget -= price;
+        shopCart.push(shopSelected.id);
+        
+        const disp = document.getElementById('shop-budget-display'); if(disp) disp.innerText = shopBudget;
+        const count = document.getElementById('shop-cart-count'); if(count) count.innerText = shopCart.length;
+        const msg = document.getElementById('shop-msg'); if(msg) msg.innerText = "Item added to cart! 🛍️";
+        
+        shopSelected = null;
+        const slot = document.getElementById('shop-item-slot'); if(slot) slot.innerHTML = '________';
+        const buyBtn = document.getElementById('btn-shop-buy'); if(buyBtn) buyBtn.style.display = 'none';
+        
+        renderShopGrid();
+    }
+
+    function checkoutShop() {
+        stopMP3();
+        Synths.win();
+        const main = document.getElementById('shop-main'); if(main) main.style.display = 'none';
+        const screen = document.getElementById('shop-checkout-screen'); if(screen) screen.style.display = 'flex';
+        
+        const pts = shopCart.length * 2; 
+        
+        let msg = `You bought <strong>${shopCart.length}</strong> items!<br>Remaining Budget: <strong>${shopBudget} NTD</strong><br>You earned <strong>+${pts} Points!</strong>🌟`;
+        
+        addPoints(pts);
+
+        const summ = document.getElementById('shop-checkout-summary'); if(summ) summ.innerHTML = msg;
+    }
+
+    // --- GRAMMAR (Menu + Games) ---
+    function initGrammarMenu() {
+        const menu = document.getElementById('grammar-menu'); if(menu) menu.style.display = 'flex';
+        const game = document.getElementById('grammar-game'); if(game) game.style.display = 'none';
+    }
+
+    function startGrammar(mode) {
+        Synths.click(); 
+        const menu = document.getElementById('grammar-menu'); if(menu) menu.style.display = 'none';
+        const game = document.getElementById('grammar-game'); if(game) game.style.display = 'flex';
+        grammarSequence = grammarDataMap[mode]; grammarIndex = 0; renderGrammar();
+    }
+
+    function renderGrammar() {
+        if(grammarIndex >= grammarSequence.length) { initGrammarMenu(); return; }
+        const step = grammarSequence[grammarIndex];
+        const content = document.getElementById('grammar-content'); if(!content) return;
+        content.innerHTML = '';
+        const nextBtn = document.getElementById('btn-grammar-next'); if(nextBtn) nextBtn.style.display = 'none';
+
+        if(step.type === 'number-review') {
+            content.innerHTML = `<div class="flip-in" style="display:flex; gap:0; justify-content:center; align-items:center; height:55vh; width: 100%; perspective: 2500px;">
+                <img src="${step.numbers[0]}" alt="${step.numbers[0]}" class="page-left-img" style="height: 100%; width: 40vw; border-radius: 2vh 0 0 2vh; border: 0.5vw solid #4CAF50; border-right: 0.25vw solid #333; object-fit: contain; background: white; padding: 3vh;">
+                <img src="${step.numbers[1]}" alt="${step.numbers[1]}" class="page-right-img" style="height: 100%; width: 40vw; border-radius: 0 2vh 2vh 0; border: 0.5vw solid #4CAF50; border-left: 0.25vw solid #333; object-fit: contain; background: white; padding: 3vh; box-shadow: 0 1vh 2vh rgba(0,0,0,0.2);">
+            </div>`;
+            if(nextBtn) { nextBtn.style.display = 'block'; nextBtn.innerText = "Next Page 📖"; }
+        } else if (step.type === 'choice') {
+            let html = `<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; width: 100%;">`;
+            html += `<div style="font-size: 6.5vh; color: #1565C0; font-weight: bold; margin-bottom: 4vh; text-align: center;">${step.q}</div><div style="display:flex; gap:3vw; width:95%; justify-content:center;">`;
+            
+            let currentChoices = shuffle([...step.choices]); 
+            currentChoices.forEach((c, i) => {
+                html += `<button class="action-btn" id="grammar-choice-${i}" onclick="checkGrammarChoice(${c.correct}, 'grammar-choice-${i}')" style="flex-direction: column; padding: 3vh; background: #E3F2FD; border-color: #2196F3; width: 40vw; display: flex; align-items: center; justify-content: center;">`;
+                if (step.itemImg) {
+                    html += `<div style="width: 100%; height: 35vh; display: flex; justify-content: center; align-items: center; margin-bottom: 2vh;"><img src="${step.itemImg}" style="max-width: 100%; max-height: 100%; object-fit: contain;"></div>`;
+                }
+                html += `<span style="font-size: 6vh; color: #0D47A1; text-align: center;">${c.text}</span>`;
+                html += `</button>`;
+            });
+            html += `</div></div>`;
+            content.innerHTML = html;
+            if(nextBtn) nextBtn.innerText = "Next";
+        } else if (step.type === 'multi-flip') {
+            grammarFound = 0;
+            const title = document.createElement('h2'); title.style.fontSize='6.5vh'; title.style.color='#2E7D32'; title.style.marginBottom='1vh'; title.style.textAlign='center'; title.innerText = step.label;
+            content.appendChild(title);
+            
+            const subtitle = document.createElement('div'); subtitle.style.fontSize='5vh'; subtitle.style.color='#1565C0'; subtitle.style.fontWeight='bold'; subtitle.style.marginBottom='2vh'; subtitle.style.textAlign='center'; subtitle.innerText = step.q;
+            content.appendChild(subtitle);
+            
+            const grid = document.createElement('div'); grid.className = 'grammar-multi-grid';
+            
+            let currentChoices = shuffle([...step.choices]);
+            currentChoices.forEach((c, i) => {
+                const item = vocabData.find(v => v.id === c.id);
+                const el = document.createElement('div'); el.className = 'grammar-multi-item'; el.id = `grammar-multi-${i}`;
+                el.innerHTML = `<img src="${item.img}" alt="${item.alt}">`;
+                el.onclick = () => {
+                    if(el.classList.contains('revealed')) return;
+                    el.innerHTML = `<span style="font-size:5vh; color: inherit;">${item.word}</span>`;
+                    el.classList.add('revealed');
+                    if(c.correct) { 
+                        Synths.correct(); addPoints(1); grammarFound++; 
+                        if(grammarFound >= step.required && nextBtn) nextBtn.style.display='block'; 
+                    }
+                    else { 
+                        Synths.wrong(); el.classList.add('error'); 
+                        setTimeout(() => el.classList.remove('error'), 300); 
+                    }
+                };
+                grid.appendChild(el);
+            });
+            content.appendChild(grid);
+            if(nextBtn) nextBtn.innerText = "Next";
+        }
+        applyImageFallbacks();
+    }
+
+    function checkGrammarChoice(correct, id) { 
+        const el = document.getElementById(id);
+        if(el && (el.classList.contains('correct') || el.classList.contains('wrong'))) return;
+
+        if(correct) { 
+            Synths.correct(); addPoints(2); 
+            if(el) el.classList.add('correct');
+            const nextBtn = document.getElementById('btn-grammar-next'); if(nextBtn) nextBtn.style.display='block'; 
+        } else { 
+            Synths.wrong(); 
+            if(el) { el.classList.add('error'); setTimeout(() => el.classList.remove('error'), 300); }
+        } 
+    }
+
+    function nextGrammar() {
+        stopMP3();
+        grammarIndex++;
+        renderGrammar();
+    }
+
+    // --- 3Rs ---
+    function init3Rs() { rrrIndex = 0; render3Rs(); }
+    function render3Rs() {
+        if (rrrIndex >= rrrData.length) { navigate('matching'); return; }
+        const step = rrrData[rrrIndex]; const content = document.getElementById('rrr-content'); if(!content) return;
+        content.innerHTML = '';
+        const nextBtn = document.getElementById('btn-rrr-next'); if(nextBtn) nextBtn.style.display = 'none';
+
+        const labelEl = document.getElementById('rrr-label');
+
+        if (step.type === 'intro') { 
+            if(labelEl) labelEl.style.display = 'none';
+            content.innerHTML = `<div class="rrr-intro"><div>${step.text}</div><button onclick="next3Rs()" style="margin-top: 2vh; font-size: 4vh; padding: 2vh 4vw; border-radius: 2vh;">Start Review!</button></div>`; 
+        } else {
+            if(labelEl) {
+                labelEl.style.display = 'block';
+                labelEl.innerText = step.label;
+            }
+
+            if (step.type === 'mc') {
+                let html = `<div style="font-size: 4.5vh; color: #1565C0; font-weight: bold; margin-bottom: 2vh; text-align: center;">${step.q}</div><div class="rrr-mc">`;
+                let currentChoices = shuffle([...step.choices]); 
+                currentChoices.forEach((c, i) => {
+                    html += `<div class="rrr-mc-choice" id="rrr-choice-${i}" onclick="handle3RsMC(${c.correct}, 'rrr-choice-${i}')"><img src="${c.img}" alt="${c.alt || '3Rs'}"></div>`;
+                });
+                html += `</div>`;
+                content.innerHTML = html;
+            } else if (step.type === 'multi') {
+                rrrFound = 0;
+                let html = `<div style="font-size: 4.5vh; color: #1565C0; font-weight: bold; margin-bottom: 2vh; text-align: center;">${step.q}</div><div class="rrr-multi-grid">`;
+                let currentChoices = shuffle([...step.choices]);
+                currentChoices.forEach((c, i) => {
+                    html += `<div class="rrr-multi-choice" id="rrr-multi-${i}" onclick="handle3RsMulti(${c.correct}, 'rrr-multi-${i}')"><img src="${c.img}" alt="${c.alt || '3Rs'}"></div>`;
+                });
+                html += `</div>`;
+                content.innerHTML = html;
+            }
+        }
+        applyImageFallbacks();
+    }
+
+    function handle3RsMC(isCorrect, id) {
+        const el = document.getElementById(id);
+        if (el && (el.classList.contains('correct') || el.classList.contains('wrong'))) return;
+
+        if (isCorrect) {
+            Synths.correct(); addPoints(2);
+            if(el) el.classList.add('correct');
+            const nextBtn = document.getElementById('btn-rrr-next'); if(nextBtn) nextBtn.style.display = 'block';
+        } else {
+            Synths.wrong();
+            if(el) { el.classList.add('wrong'); setTimeout(() => el.classList.remove('wrong'), 400); }
+        }
+    }
+
+    function handle3RsMulti(isCorrect, id) {
+        const el = document.getElementById(id);
+        if (el && (el.classList.contains('correct') || el.classList.contains('wrong'))) return;
+
+        if (isCorrect) {
+            Synths.correct();
+            if(el) el.classList.add('correct');
+            rrrFound++;
+            addPoints(1);
+            if (rrrFound >= rrrData[rrrIndex].required) {
+                Synths.win();
+                const nextBtn = document.getElementById('btn-rrr-next'); if(nextBtn) nextBtn.style.display = 'block';
+            }
+        } else {
+            Synths.wrong();
+            if(el) { el.classList.add('wrong'); setTimeout(() => el.classList.remove('wrong'), 400); }
+        }
+    }
+
+    function next3Rs() {
+        stopMP3();
+        rrrIndex++;
+        render3Rs();
+    }
+
+    function applyImageFallbacks() {
+        document.querySelectorAll('img').forEach(img => { 
+            if (img.dataset.fallbackApplied) return;
+            img.dataset.fallbackApplied = 'true';
+            
+            img.onerror = function() { 
+                this.style.backgroundColor = '#f4f4f4'; 
+                this.style.border = '2px dashed #bbb'; 
+                this.style.borderRadius = '10px';
+                
+                if(this.alt && !this.id) {
+                    const span = document.createElement('div');
+                    span.innerText = this.alt;
+                    span.style.width = '100%';
+                    span.style.height = '100%';
+                    span.style.display = 'flex';
+                    span.style.justifyContent = 'center';
+                    span.style.alignItems = 'center';
+                    span.style.color = '#555';
+                    span.style.fontSize = '4vh';
+                    span.style.fontWeight = 'bold';
+                    span.style.backgroundColor = '#f0f0f0';
+                    span.style.border = '2px dashed #999';
+                    this.replaceWith(span);
+                }
+                this.onerror = null; 
+            }; 
+        });
+    }
+
+    // Call fallback utility right away just in case
+    applyImageFallbacks();
+</script>
+</body>
+</html>
